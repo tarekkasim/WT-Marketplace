@@ -1,0 +1,26 @@
+name: WT PWA checks
+on:
+  pull_request:
+    branches: [develop]
+    paths:
+      - "apps/storefront/**"
+      - ".github/workflows/wt-pwa-checks.yml"
+  push:
+    branches: [feature/pwa-foundation]
+    paths:
+      - "apps/storefront/**"
+      - ".github/workflows/wt-pwa-checks.yml"
+permissions:
+  contents: read
+jobs:
+  pwa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: node --test apps/storefront/tests/wt-pwa.test.cjs
