@@ -1,0 +1,87 @@
+name: WT Marketplace - isolated test environment
+
+on:
+  push:
+    branches: [develop]
+    paths:
+      - ".github/workflows/wt-test-environment.yml"
+      - "apps/**"
+      - "packages/**"
+      - "e2e-tests/**"
+      - "integration-tests/**"
+      - "package.json"
+      - "bun.lock"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wt-test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      CI: "true"
+      DB_HOST: localhost
+      DB_PORT: "5432"
+      DB_USERNAME: postgres
+      DB_PASSWORD: postgres
+      REDIS_URL: redis://localhost:6379
+      NODE_OPTIONS: --max-old-space-size=6144
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.3.8"
+      - name: Install locked dependencies
+        run: bun install --frozen-lockfile
+      - name: Build test dependencies
+        run: bunx turbo run build --filter=@mercurjs/e2e-tests... --filter=@mercurjs/e2e-host-admin... --filter=@mercurjs/e2e-host-vendor... --concurrency=2
+      - name: Install Chromium
+        working-directory: e2e-tests
+        run: bunx playwright install --with-deps chromium
+      - name: Start isolated marketplace and run browser tests
+        working-directory: e2e-tests
+        run: bun run e2e
+      - name: Save browser test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wt-marketplace-test-results
+          path: |
+            e2e-tests/playwright-report
+            e2e-tests/test-results
+          if-no-files-found: ignore
+          retention-days: 7
