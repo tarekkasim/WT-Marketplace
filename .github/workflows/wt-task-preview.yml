@@ -1,0 +1,31 @@
+name: WT task preview
+on:
+  push:
+    branches: [develop, 'feature/**']
+    paths:
+      - 'apps/storefront/public/wt-preview.html'
+      - 'apps/storefront/tests/wt-task-preview.cjs'
+      - '.github/workflows/wt-task-preview.yml'
+  pull_request:
+    branches: [develop]
+    paths:
+      - 'apps/storefront/public/wt-preview.html'
+      - 'apps/storefront/tests/wt-task-preview.cjs'
+      - '.github/workflows/wt-task-preview.yml'
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install isolated browser test dependencies
+        run: |
+          npm install --prefix "$RUNNER_TEMP/wt-browser" --no-audit --no-fund playwright@1.51.1
+          "$RUNNER_TEMP/wt-browser/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Verify mobile and desktop task flows
+        run: NODE_PATH="$RUNNER_TEMP/wt-browser/node_modules" node apps/storefront/tests/wt-task-preview.cjs
