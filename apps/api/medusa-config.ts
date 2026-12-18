@@ -22,6 +22,7 @@ module.exports = withMercur({
   admin: { disable: true },
   featureFlags: { seller_registration: false },
   modules: [
+    { resolve: './src/modules/wt-test-task' },
     { resolve: '@mercurjs/core/modules/admin-ui', options: { appDir: '', path: '/dashboard', disable: true } },
     { resolve: '@mercurjs/core/modules/vendor-ui', options: { appDir: '', path: '/seller', disable: true } },
     ...(redis ? [
