@@ -7,8 +7,13 @@ import { Toaster } from '@medusajs/ui';
 import { retrieveCart } from '@/lib/data/cart';
 
 import { Providers } from './providers';
+import { PwaInstall } from './pwa-install';
 
 export const metadata: Metadata = {
+  manifest: '/wt-manifest.webmanifest',
+  applicationName: 'WorkTasker',
+  appleWebApp: { capable: true, title: 'WorkTasker', statusBarStyle: 'default' },
+  icons: { apple: [{ url: '/pwa-icons/180.png', sizes: '180x180', type: 'image/png' }] },
   title: {
     template: `%s | ${
       process.env.NEXT_PUBLIC_SITE_NAME || 'Mercur B2C Demo - Marketplace Storefront'
@@ -85,6 +90,7 @@ export default function RootLayout({
       </head>
       <body className="relative bg-primary text-secondary antialiased">
         <Providers cartPromise={cartPromise}>{children}</Providers>
+        <PwaInstall />
         <Toaster position="top-right" />
       </body>
     </html>

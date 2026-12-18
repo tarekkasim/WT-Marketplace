@@ -1,0 +1,26 @@
+{
+  "id": "/",
+  "name": "WorkTasker",
+  "short_name": "WorkTasker",
+  "description": "Hitta hjälp och lokala uppdrag.",
+  "lang": "sv",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#123D71",
+  "icons": [
+    {
+      "src": "/pwa-icons/192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-icons/512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
