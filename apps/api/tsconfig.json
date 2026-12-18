@@ -31,6 +31,7 @@
     ".medusa/server",
     ".medusa/admin",
     ".cache",
-    "src/scripts/perf"
+    "src/scripts/perf",
+    "src/scripts/**"
   ]
 }
