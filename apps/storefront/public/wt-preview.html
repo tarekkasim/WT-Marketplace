@@ -19,7 +19,7 @@
 <div class="controls"><div><label class="sr" for="search">Sök uppdrag</label><input id="search" class="field" type="search" placeholder="Sök t.ex. flytthjälp"></div><div><label class="sr" for="city">Ort</label><select id="city" class="field"><option value="">Alla orter</option><option>Uppsala</option><option>Stockholm</option><option>Västerås</option></select></div></div>
 <nav id="filters" class="filters" aria-label="Uppdragskategorier"></nav>
 <section aria-labelledby="list-title"><div class="sectionhead"><h2 id="list-title">Lediga uppdrag</h2><span id="count" class="muted" aria-live="polite"></span></div><div id="grid" class="grid"></div></section>
-<p class="notice">Detta är en interaktiv prototyp. Uppdrag och ansökningar sparas bara i den här sidans minne. Ange inga personuppgifter; inga pengar överförs.</p><p id="status" class="status" role="status"></p>
+<div class="notice"><span id="connection" role="status">Ansluter till testdatabasen…</span> <button id="retry" class="secondary" hidden>Försök igen</button></div><p class="notice">Exempeluppdragen hämtas från testdatabasen. Egna testuppdrag och testansökningar sparas fortfarande bara i sidans minne. Ange inga personuppgifter; inga pengar överförs.</p><p id="status" class="status" role="status"></p>
 </main>
 <nav class="nav" aria-label="Huvudmeny"><button id="browse" aria-current="page">Hitta uppdrag</button><button id="nav-add" class="add">+ Nytt uppdrag</button><button id="mine">Mina uppdrag</button></nav>
 <dialog id="detail" class="dialog" aria-labelledby="detail-title"><h2 id="detail-title"></h2><p id="detail-meta" class="muted"></p><p id="detail-text"></p><strong id="detail-price" class="price"></strong><p class="muted">Testansökan – ingen bokning görs.</p><div class="actions"><button id="close-detail" class="secondary">Stäng</button><button id="apply" class="primary">Ansök om uppdrag</button></div></dialog>
@@ -27,14 +27,8 @@
 <script>
 'use strict';
 const categories=['Alla','Transport','Flytthjälp','Montering','Trädgård','Städning','Övrigt'];
-const jobs=[
-{id:1,title:'Hämta och leverera ett skrivbord',category:'Transport',city:'Uppsala',amount:450,description:'Hämta ett mindre skrivbord och leverera inom Uppsala. Två personer kan behövas.'},
-{id:2,title:'Hjälp att bära flyttkartonger',category:'Flytthjälp',city:'Stockholm',amount:750,description:'Bär cirka 15 kartonger mellan en lägenhet och en skåpbil.'},
-{id:3,title:'Montera en bokhylla',category:'Montering',city:'Uppsala',amount:600,description:'Montera en fristående bokhylla enligt medföljande instruktion.'},
-{id:4,title:'Klippa gräs och rensa rabatter',category:'Trädgård',city:'Västerås',amount:500,description:'Hjälp med gräsklippning och enklare ogräsrensning i en mindre trädgård.'},
-{id:5,title:'Städning av förråd',category:'Städning',city:'Stockholm',amount:400,description:'Sopa och torka av hyllor i ett tomt förråd.'}
-];
-const applied=new Set(), own=new Set();let selected='Alla', mode='browse', active=null,nextId=6;
+const jobs=[];
+const applied=new Set(), own=new Set();let selected='Alla', mode='browse', active=null,nextId=1;
 const by=id=>document.getElementById(id);
 const kr=n=>new Intl.NumberFormat('sv-SE').format(n)+' kr';
 function element(tag,cls,value){const el=document.createElement(tag);if(cls)el.className=cls;if(value!==undefined)el.textContent=value;return el}
@@ -56,7 +50,25 @@ by('apply').addEventListener('click',()=>{if(!active||own.has(active.id)||applie
 by('browse').addEventListener('click',()=>chooseMode('browse'));by('mine').addEventListener('click',()=>chooseMode('mine'));
 by('search').addEventListener('input',render);by('city').addEventListener('change',render);
 for(const category of categories.slice(1))by('category').append(element('option','',category));
-by('form').addEventListener('submit',e=>{e.preventDefault();const title=by('title').value.trim(),description=by('description').value.trim(),amount=Number(by('amount').value),category=by('category').value,city=by('place').value;if(title.length<5||title.length>70||description.length<10||description.length>400||!Number.isInteger(amount)||amount<100||amount>20000||!categories.slice(1).includes(category)||!['Uppsala','Stockholm','Västerås'].includes(city)){announce('Kontrollera dina testuppgifter.');return}const id=nextId++;jobs.unshift({id,title,description,amount,category,city});own.add(id);by('publish').close();by('form').reset();chooseMode('mine');announce('Testuppdrag publicerat. Du kan nu visa det under Mina uppdrag.')});
-renderFilters();render();
+by('form').addEventListener('submit',e=>{e.preventDefault();const title=by('title').value.trim(),description=by('description').value.trim(),amount=Number(by('amount').value),category=by('category').value,city=by('place').value;if(title.length<5||title.length>70||description.length<10||description.length>400||!Number.isInteger(amount)||amount<100||amount>20000||!categories.slice(1).includes(category)||!['Uppsala','Stockholm','Västerås'].includes(city)){announce('Kontrollera dina testuppgifter.');return}const id='local_'+nextId++;jobs.unshift({id,title,description,amount,category,city});own.add(id);by('publish').close();by('form').reset();chooseMode('mine');announce('Testuppdrag publicerat. Du kan nu visa det under Mina uppdrag.')});
+async function loadCatalogue(){
+  by('retry').hidden=true;
+  by('connection').textContent='Ansluter till testdatabasen… första anslutningen kan ta några minuter.';
+  try {
+    const response=await fetch('https://wt-marketplace-neon-test.onrender.com/wt-test/tasks',{credentials:'omit',signal:AbortSignal.timeout(180000)});
+    if(!response.ok)throw new Error('API error');
+    const data=await response.json();
+    if(data.mode!=='synthetic-read-only'||!Array.isArray(data.tasks)||data.tasks.length>5||!data.tasks.every(j=>typeof j.id==='string'&&j.id.startsWith('wt_demo_')&&typeof j.title==='string'&&typeof j.description==='string'&&typeof j.city==='string'&&categories.includes(j.category)&&Number.isInteger(j.amount)))throw new Error('Invalid response');
+    for(let i=jobs.length-1;i>=0;i--)if(jobs[i].id.startsWith('wt_demo_'))jobs.splice(i,1);
+    jobs.push(...data.tasks);
+    by('connection').textContent='Ansluten till testdatabasen · '+data.tasks.length+' exempeluppdrag';
+  }catch{
+    by('connection').textContent='Kunde inte hämta uppdragen från testdatabasen. Försök igen.';
+    by('retry').hidden=false;
+  }
+  render();
+}
+by('retry').addEventListener('click',loadCatalogue);
+renderFilters();render();loadCatalogue();
 </script>
 </body></html>
