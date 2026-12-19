@@ -23,11 +23,11 @@
 <div class="controls"><div><label class="sr" for="search">Sök uppdrag</label><input id="search" class="field" type="search" placeholder="Sök t.ex. flytthjälp"></div><div><label class="sr" for="city">Ort</label><select id="city" class="field"><option value="">Alla orter</option><option>Uppsala</option><option>Stockholm</option><option>Västerås</option></select></div></div>
 <nav id="filters" class="filters" aria-label="Uppdragskategorier"></nav>
 <section aria-labelledby="list-title"><div class="sectionhead"><h2 id="list-title">Lediga uppdrag</h2><span id="count" class="muted" aria-live="polite"></span></div><div id="grid" class="grid"></div></section>
-<div class="notice"><span id="connection" role="status">Ansluter till testdatabasen…</span> <button id="retry" class="secondary" hidden>Försök igen</button></div><p class="notice">Exempeluppdragen hämtas från testdatabasen när den svarar. Lokala exempel visas medan anslutningen startar. Egna testuppdrag och testansökningar sparas fortfarande bara i sidans minne. Ange inga personuppgifter; inga pengar överförs.</p><p id="status" class="status" role="status"></p>
+<div class="notice"><span id="connection" role="status">Ansluter till testdatabasen…</span> <button id="retry" class="secondary" hidden>Försök igen</button></div><p class="notice">Exempeluppdragen hämtas från testdatabasen när den svarar. Lokala exempel visas medan anslutningen startar. Fördefinierat publiceringsexempel kan sparas i testdatabasen. Egna fritextuppdrag och testansökningar sparas bara i sidans minne. Ange inga personuppgifter; inga pengar överförs.</p><p id="status" class="status" role="status"></p>
 </main>
 <nav class="nav" aria-label="Huvudmeny"><button id="browse" aria-current="page">Hitta uppdrag</button><button id="nav-add" class="add">+ Nytt uppdrag</button><button id="mine">Mina uppdrag</button></nav>
 <dialog id="detail" class="dialog" aria-labelledby="detail-title"><h2 id="detail-title"></h2><p id="detail-meta" class="muted"></p><p id="detail-text"></p><strong id="detail-price" class="price"></strong><p class="muted">Testansökan – ingen bokning görs.</p><div class="actions"><button id="close-detail" class="secondary">Stäng</button><button id="apply" class="primary">Ansök om uppdrag</button></div></dialog>
-<dialog id="publish" class="dialog" aria-labelledby="publish-title"><h2 id="publish-title">Lägg ut ett uppdrag</h2><p class="muted">Använd bara påhittade uppgifter för test.</p><form id="form"><label for="title">Vad behöver du hjälp med?</label><input id="title" class="field" required minlength="5" maxlength="70"><label for="category">Kategori</label><select id="category" class="field" required></select><label for="place">Ort</label><select id="place" class="field" required><option>Uppsala</option><option>Stockholm</option><option>Västerås</option></select><label for="description">Beskriv uppdraget</label><textarea id="description" class="field" required minlength="10" maxlength="400"></textarea><label for="amount">Ersättning (kr)</label><input id="amount" class="field" required type="number" min="100" max="20000" step="1"><div class="actions"><button type="button" class="secondary" id="cancel">Avbryt</button><button class="primary" type="submit">Publicera testuppdrag</button></div></form></dialog>
+<dialog id="publish" class="dialog" aria-labelledby="publish-title"><h2 id="publish-title">Lägg ut ett uppdrag</h2><p class="muted">Testa först att publicera ett fördefinierat uppdrag i databasen. Det sparas en gång och visas för alla testbesökare.</p><button id="save-example" class="primary" type="button">Spara fördefinierat testuppdrag</button><p id="save-example-status" class="muted" role="status"></p><p class="muted">Fritextformuläret nedan är endast en lokal förhandsvisning. Ange inga personuppgifter.</p><form id="form"><label for="title">Vad behöver du hjälp med?</label><input id="title" class="field" required minlength="5" maxlength="70"><label for="category">Kategori</label><select id="category" class="field" required></select><label for="place">Ort</label><select id="place" class="field" required><option>Uppsala</option><option>Stockholm</option><option>Västerås</option></select><label for="description">Beskriv uppdraget</label><textarea id="description" class="field" required minlength="10" maxlength="400"></textarea><label for="amount">Ersättning (kr)</label><input id="amount" class="field" required type="number" min="100" max="20000" step="1"><div class="actions"><button type="button" class="secondary" id="cancel">Avbryt</button><button class="primary" type="submit">Skapa lokalt testuppdrag</button></div></form></dialog>
 <script>
 'use strict';
 const categories=['Alla','Transport','Flytthjälp','Montering','Trädgård','Städning','Övrigt'];
@@ -55,7 +55,37 @@ by('apply').addEventListener('click',()=>{if(!active||own.has(active.id)||applie
 by('browse').addEventListener('click',()=>chooseMode('browse'));by('mine').addEventListener('click',()=>chooseMode('mine'));
 by('search').addEventListener('input',render);by('city').addEventListener('change',render);
 for(const category of categories.slice(1))by('category').append(element('option','',category));
-by('form').addEventListener('submit',e=>{e.preventDefault();const title=by('title').value.trim(),description=by('description').value.trim(),amount=Number(by('amount').value),category=by('category').value,city=by('place').value;if(title.length<5||title.length>70||description.length<10||description.length>400||!Number.isInteger(amount)||amount<100||amount>20000||!categories.slice(1).includes(category)||!['Uppsala','Stockholm','Västerås'].includes(city)){announce('Kontrollera dina testuppgifter.');return}const id='local_'+nextId++;jobs.unshift({id,title,description,amount,category,city});own.add(id);by('publish').close();by('form').reset();chooseMode('mine');announce('Testuppdrag publicerat. Du kan nu visa det under Mina uppdrag.')});
+by('form').addEventListener('submit',e=>{e.preventDefault();const title=by('title').value.trim(),description=by('description').value.trim(),amount=Number(by('amount').value),category=by('category').value,city=by('place').value;if(title.length<5||title.length>70||description.length<10||description.length>400||!Number.isInteger(amount)||amount<100||amount>20000||!categories.slice(1).includes(category)||!['Uppsala','Stockholm','Västerås'].includes(city)){announce('Kontrollera dina testuppgifter.');return}const id='local_'+nextId++;jobs.unshift({id,title,description,amount,category,city});own.add(id);by('publish').close();by('form').reset();chooseMode('mine');announce('Lokalt testuppdrag skapat. Det sparas inte i databasen.')});
+const publishedId='wt_demo_published_1';
+const publicationUrl='https://wt-marketplace-neon-test.onrender.com/wt-test/published-example';
+function addPublished(data){
+  if(data.mode!=='synthetic-fixed-example')throw new Error('Invalid publication response');
+  const job=data.task;
+  if(job===null)return false;
+  if(!job||job.id!==publishedId||typeof job.title!=='string'||typeof job.description!=='string'||!categories.includes(job.category)||typeof job.city!=='string'||!Number.isInteger(job.amount))throw new Error('Invalid published example');
+  if(!jobs.some(j=>j.id===publishedId))jobs.unshift(job);
+  by('save-example-status').textContent='Testexemplet är sparat i databasen.';
+  render();
+  return true;
+}
+async function loadPublished(){
+  try {
+    const response=await fetch(publicationUrl,{credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(180000)});
+    if(response.ok)addPublished(await response.json());
+  }catch{}
+}
+by('save-example').addEventListener('click',async()=>{
+  const button=by('save-example');
+  button.disabled=true;
+  by('save-example-status').textContent='Sparar i testdatabasen…';
+  try {
+    const response=await fetch(publicationUrl,{method:'POST',credentials:'omit',signal:AbortSignal.timeout(180000)});
+    if(!response.ok||!addPublished(await response.json()))throw new Error('Publication failed');
+    by('publish').close();chooseMode('browse');announce('Det fördefinierade testuppdraget är sparat i databasen.');
+  }catch{
+    by('save-example-status').textContent='Kunde inte bekräfta sparningen. Försök igen.';
+  }finally{button.disabled=false}
+});
 async function loadCatalogue(){
   by('retry').hidden=true;
   by('connection').textContent='Visar lokala exempel medan testdatabasen ansluts… första anslutningen kan ta några minuter.';
@@ -64,7 +94,7 @@ async function loadCatalogue(){
     if(!response.ok)throw new Error('API error');
     const data=await response.json();
     if(data.mode!=='synthetic-read-only'||!Array.isArray(data.tasks)||data.tasks.length>5||!data.tasks.every(j=>typeof j.id==='string'&&j.id.startsWith('wt_demo_')&&typeof j.title==='string'&&typeof j.description==='string'&&typeof j.city==='string'&&categories.includes(j.category)&&Number.isInteger(j.amount)))throw new Error('Invalid response');
-    for(let i=jobs.length-1;i>=0;i--)if(jobs[i].id.startsWith('wt_demo_'))jobs.splice(i,1);
+    for(let i=jobs.length-1;i>=0;i--)if(/^wt_demo_[1-5]$/.test(jobs[i].id))jobs.splice(i,1);
     jobs.push(...data.tasks);
     by('connection').textContent='Ansluten till testdatabasen · '+data.tasks.length+' exempeluppdrag';
   }catch{
@@ -72,6 +102,7 @@ async function loadCatalogue(){
     by('retry').hidden=false;
   }
   render();
+  await loadPublished();
 }
 by('retry').addEventListener('click',loadCatalogue);
 renderFilters();render();loadCatalogue();
