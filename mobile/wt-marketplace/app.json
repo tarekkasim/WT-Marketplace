@@ -1,0 +1,14 @@
+{
+  "expo": {
+    "name": "WorkTasker Test",
+    "slug": "worktasker-marketplace-test",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "ios": {
+      "bundleIdentifier": "se.worktasker.marketplace.test"
+    },
+    "android": {
+      "package": "se.worktasker.marketplace.test"
+    }
+  }
+}
