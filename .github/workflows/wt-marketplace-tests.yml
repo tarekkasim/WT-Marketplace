@@ -20,6 +20,7 @@ jobs:
       - run: node apps/api/tests/wt-marketplace.cjs
       - run: node apps/api/tests/wt-payment-simulation.cjs
       - run: node apps/api/tests/wt-payment-ledger.cjs
+      - run: node apps/api/tests/wt-stripe-test-adapter.cjs
       - run: node apps/storefront/tests/wt-preview-catalogue.cjs
       - run: node apps/storefront/tests/wt-account-ui.cjs
       - run: node apps/storefront/tests/wt-admin-ui.cjs
