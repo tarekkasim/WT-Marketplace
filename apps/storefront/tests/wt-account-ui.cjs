@@ -32,7 +32,8 @@ async function main(){
  assert.equal(els.open.children.length,1)
  await app.action({action:"apply",task_id:task.id})
  assert.ok(requests.some(r=>r.body?.action==="apply"))
- fail=true;await app.perform(app.refresh);assert.equal(els.workspace.hidden,true);assert.match(els.status.textContent,/Sessionen/)
+ fail=true;await app.perform(app.refresh,false);assert.equal(els.workspace.hidden,false);assert.match(els.status.textContent,/Unauthorized/);
+ await app.perform(app.refresh);assert.equal(els.workspace.hidden,true);assert.match(els.status.textContent,/Sessionen/)
  app.clearAccount();assert.equal(els.open.children.length,0)
  console.log("Account UI mock login, auth header, application, expiry and logout passed")
 }
