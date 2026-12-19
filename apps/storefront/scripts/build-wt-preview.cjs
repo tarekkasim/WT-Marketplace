@@ -4,7 +4,7 @@ const path = require('node:path');
 const src = path.resolve(__dirname, '../public');
 const dist = path.resolve(__dirname, '../../../wt-preview-dist');
 fs.mkdirSync(path.join(dist, 'pwa-icons'), {recursive:true});
-for (const name of ['wt-preview.html','wt-account-test.html','wt-manifest.webmanifest','wt-offline.html','wt-sw.js']) {
+for (const name of ['wt-preview.html','wt-account-test.html','wt-admin-test.html','wt-manifest.webmanifest','wt-offline.html','wt-sw.js']) {
   fs.copyFileSync(path.join(src,name),path.join(dist,name==='wt-preview.html'?'index.html':name));
 }
 // Temporary text-based blue/yellow WT icons for the installation test.
