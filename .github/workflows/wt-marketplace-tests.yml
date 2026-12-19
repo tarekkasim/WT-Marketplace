@@ -1,0 +1,23 @@
+name: WT Marketplace smoke tests
+on:
+  push:
+    branches:
+      - feature/render-marketplace-test
+      - feature/wt-marketplace-accounts
+  pull_request:
+    branches:
+      - feature/render-marketplace-test
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '26'
+      - run: node apps/api/tests/wt-marketplace.cjs
+      - run: node apps/storefront/tests/wt-preview-catalogue.cjs
+      - run: node apps/storefront/tests/wt-account-ui.cjs
+      - run: node apps/storefront/scripts/build-wt-preview.cjs
