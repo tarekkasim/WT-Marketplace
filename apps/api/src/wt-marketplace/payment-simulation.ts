@@ -51,7 +51,7 @@ export async function testPaymentAction(db:Db,actor:string,body:Record<string,un
       return {mode:"simulation",payment,event:prior,replayed:true}
     }
     const duplicate=(await trx.raw("SELECT action,resulting_status FROM wt_test_payment_event WHERE task_id=? AND action=?",[taskId,action])).rows[0]
-    if(duplicate)return {mode:"simulation",payment,event:duplicate,replayed:true}
+    if(duplicate)throw new PaymentError(409,"Åtgärden har redan genomförts. Uppdatera teststatusen.")
     let status:TestPaymentStatus
     if(action==="quote"){
       if(payment||task.status!=="assigned")throw new PaymentError(409,"Testofferten kan bara skapas för ett tilldelat uppdrag")
