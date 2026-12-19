@@ -1,3 +1,4 @@
+import { testPaymentAction, PaymentError } from "../../../wt-marketplace/payment-simulation"
 import { allowedTestEmail } from "../../../wt-marketplace/test-access"
 import type { AuthenticatedMedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
@@ -18,10 +19,12 @@ async function run(req: AuthenticatedMedusaRequest,res: MedusaResponse,write:boo
     const id=await actor(req)
     const db=req.scope.resolve<Db>(ContainerRegistrationKeys.PG_CONNECTION)
     if(write && (!req.body || typeof req.body !== "object" || Array.isArray(req.body))) throw new MarketError(400,"Ogiltig begäran")
-    const result=write?await marketAction(db,id,req.body as Record<string,unknown>):await listMarket(db,id)
+    const body=req.body as Record<string,unknown>
+    const paymentAction=write&&typeof body.action==="string"&&body.action.startsWith("payment_")
+    const result=write?(paymentAction?await testPaymentAction(db,id,body):await marketAction(db,id,body)):await listMarket(db,id)
     return res.json(result)
   } catch(error) {
-    if(error instanceof MarketError) return res.status(error.status).json({error:error.message})
+    if(error instanceof MarketError || error instanceof PaymentError) return res.status(error.status).json({error:error.message})
     return res.status(503).json({error:"Testtjänsten kunde inte slutföra begäran"})
   }
 }
