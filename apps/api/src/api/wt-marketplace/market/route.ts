@@ -1,3 +1,4 @@
+import { allowedTestEmail } from "../../../wt-marketplace/test-access"
 import type { AuthenticatedMedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 import type { ICustomerModuleService } from "@medusajs/framework/types"
@@ -7,7 +8,7 @@ async function actor(req: AuthenticatedMedusaRequest) {
   const id = req.auth_context?.actor_id
   if(!id) throw new MarketError(401,"Logga in")
   const customer = await req.scope.resolve<ICustomerModuleService>(Modules.CUSTOMER).retrieveCustomer(id)
-  if(!customer.has_account || !/^wt-test-[a-z0-9._-]+@example\.invalid$/i.test(customer.email || "")) throw new MarketError(403,"Endast syntetiska WorkTasker-testkonton tillåts")
+  if(!customer.has_account || !allowedTestEmail(customer.email)) throw new MarketError(403,"Endast syntetiska WorkTasker-testkonton tillåts")
   return id
 }
 async function run(req: AuthenticatedMedusaRequest,res: MedusaResponse,write:boolean) {
