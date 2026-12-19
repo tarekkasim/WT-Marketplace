@@ -1,0 +1,25 @@
+name: WT Marketplace mobile tests
+on:
+  push:
+    branches: [feature/render-marketplace-test]
+    paths: ['mobile/wt-marketplace/**', '.github/workflows/wt-marketplace-mobile.yml']
+  pull_request:
+    paths: ['mobile/wt-marketplace/**', '.github/workflows/wt-marketplace-mobile.yml']
+permissions:
+  contents: read
+jobs:
+  mobile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: mobile/wt-marketplace
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '26'
+      - run: npm install --no-audit --no-fund
+      - run: npm run typecheck
+      - run: npx expo export --platform android
+      - run: npx expo export --platform ios
