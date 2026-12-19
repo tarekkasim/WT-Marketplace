@@ -8,9 +8,9 @@ export function stripeTestClient(config:StripeTestConfig,fetcher:Fetcher=fetch){
  const key=config.key
  return {
   async createIntent(taskId:string,quote:TestQuote){
-   if(!/^[a-f0-9-]{36}$/i.test(taskId)||quote.mode!=="simulation"||quote.currency!=="sek"||
+   if(!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(taskId)||quote.mode!=="simulation"||quote.currency!=="sek"||
     !Number.isSafeInteger(quote.customerTotalOre)||!Number.isSafeInteger(quote.workerOre)||!Number.isSafeInteger(quote.platformFeeOre)||
-    quote.workerOre<10000||quote.workerOre>2000000||quote.platformFeeOre<0||quote.customerTotalOre!==quote.workerOre+quote.platformFeeOre)throw new Error("Invalid sandbox quote")
+    quote.workerOre<10000||quote.workerOre>2000000||quote.platformFeeOre<0||!Number.isInteger(quote.feeBps)||quote.feeBps<0||quote.feeBps>10000||quote.platformFeeOre!==Math.round(quote.workerOre*quote.feeBps/10000)||quote.customerTotalOre!==quote.workerOre+quote.platformFeeOre)throw new Error("Invalid sandbox quote")
    const body=new URLSearchParams({amount:String(quote.customerTotalOre),currency:"sek",capture_method:"manual",transfer_group:"wt_test_"+taskId,"payment_method_types[]":"card","metadata[worktasker_test_task]":taskId})
    const response=await fetcher("https://api.stripe.com/v1/payment_intents",{method:"POST",headers:{Authorization:"Bearer "+key,"Content-Type":"application/x-www-form-urlencoded","Idempotency-Key":"wt-test-intent-"+taskId},body,redirect:"error",signal:AbortSignal.timeout(20000)})
    if(!response.ok)throw new Error("Stripe sandbox request failed")
