@@ -16,7 +16,7 @@ const API='https://wt-marketplace-neon-test.onrender.com',by=id=>document.getEle
 let token=null,loginEmail='',busy=false;
 const el=(tag,text)=>{const node=document.createElement(tag);node.textContent=text;return node};
 function status(message){by('status').hidden=false;by('status').textContent=message}
-function clearAccount(){token=null;loginEmail='';by('workspace').hidden=true;by('login').hidden=false;by('identity').textContent='';for(const id of ['open','own','applications'])by(id).replaceChildren();by('password').value=''}
+function clearAccount(){paymentKeys.clear();token=null;loginEmail='';by('workspace').hidden=true;by('login').hidden=false;by('identity').textContent='';for(const id of ['open','own','applications'])by(id).replaceChildren();by('password').value=''}
 async function req(path,{method='GET',body,bearer}={}){
  const headers={};if(body!==undefined)headers['Content-Type']='application/json';if(bearer)headers.Authorization='Bearer '+bearer;
  const response=await fetch(API+path,{method,headers,body:body===undefined?undefined:JSON.stringify(body),credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(180000)});
@@ -33,7 +33,27 @@ function button(text,handler){const b=el('button',text);b.type='button';b.addEve
 const labels={open:'Öppet',assigned:'Tilldelat',completed:'Slutfört',cancelled:'Avbrutet'};
 function card(task){const a=el('article','');a.append(el('h3',task.title),el('p',task.description||''),el('p',task.city+' · '+task.amount+' kr · '+(labels[task.status]||task.status)));return a}
 function display(container,rows,make){const c=by(container);c.replaceChildren();if(!rows.length)c.append(el('p','Inga uppdrag ännu.'));else rows.forEach(row=>c.append(make(row)))}
-async function refresh(){const d=await req('/wt-marketplace/market',{bearer:token});const mine=new Set(d.own.map(x=>x.id)),applied=new Set(d.applications.map(x=>x.id));display('open',d.open,t=>{const a=card(t);if(!mine.has(t.id)&&!applied.has(t.id))a.append(button('Ansök',()=>action({action:'apply',task_id:t.id})));return a});display('own',d.own,t=>{const a=card(t);if(t.status==='open'){a.append(button('Visa ansökningar',async()=>{const d=await req('/wt-marketplace/market',{method:'POST',body:{action:'applicants',task_id:t.id},bearer:token});const box=el('div','');box.append(el('p',d.applicants.length+' testansökningar'));for(const [i,p] of d.applicants.entries())box.append(button('Tilldela testansökan '+(i+1),()=>action({action:'assign',task_id:t.id,application_id:p.id})));a.append(box)}),button('Avbryt',()=>action({action:'cancel',task_id:t.id})))}if(t.status==='assigned')a.append(button('Markera slutfört',()=>action({action:'complete',task_id:t.id})));return a});display('applications',d.applications,t=>{const a=card(t);a.append(el('p',t.selected?'Vald till uppdraget':t.status==='open'?'Inväntar besked':'Ej tilldelad'));return a})}
+
+const paymentKeys=new Map();
+const payLabels={quoted:'Testoffert',authorized:'Simulerad reservation',captured:'Simulerad betalning',cancelled:'Avbruten simulering',refunded:'Simulerad återbetalning',payout_simulated:'Simulerad utbetalning'};
+const ore=v=>new Intl.NumberFormat('sv-SE',{style:'currency',currency:'SEK'}).format(v/100);
+async function paymentPanel(t,box,operation='get'){
+ const body={action:'payment_'+operation,task_id:t.id};
+ if(operation!=='get'){const key=t.id+':'+operation;if(!paymentKeys.has(key))paymentKeys.set(key,crypto.randomUUID());body.request_id=paymentKeys.get(key)}
+ const data=await req('/wt-marketplace/market',{method:'POST',body,bearer:token});
+ if(data.mode!=='simulation')throw new Error('Testbetalningen är inte tillgänglig.');
+ box.replaceChildren(el('h4','Betalningssimulering – inga pengar dras'));
+ const p=data.payment;
+ const control=(op,label)=>button(label,()=>paymentPanel(t,box,op));
+ if(!p){box.append(el('p','Ingen testoffert ännu.'));if(t.status==='assigned')box.append(control('quote','Skapa testoffert'));return}
+ box.append(el('p',payLabels[p.status]||'Okänd teststatus'),el('p','Ersättning: '+ore(p.worker_ore)),el('p','Illustrativ serviceavgift ('+p.fee_bps/100+' %): '+ore(p.platform_fee_ore)),el('p','Kundens testbelopp: '+ore(p.customer_total_ore)));
+ if(p.status==='quoted'&&t.status==='assigned')box.append(control('authorize','Simulera reservation'),control('cancel','Avbryt simulering'));
+ if(p.status==='authorized'){if(t.status==='completed')box.append(control('capture','Simulera betalning'));else box.append(el('p','Markera uppdraget slutfört innan du simulerar betalning.'));box.append(control('cancel','Avbryt simulering'))}
+ if(p.status==='captured')box.append(control('refund','Simulera återbetalning'),control('simulate_payout','Simulera utbetalning'));
+ if(operation!=='get')status('Testhändelsen sparades i testdatabasen.');
+}
+
+async function refresh(){const d=await req('/wt-marketplace/market',{bearer:token});const mine=new Set(d.own.map(x=>x.id)),applied=new Set(d.applications.map(x=>x.id));display('open',d.open,t=>{const a=card(t);if(!mine.has(t.id)&&!applied.has(t.id))a.append(button('Ansök',()=>action({action:'apply',task_id:t.id})));return a});display('own',d.own,t=>{const a=card(t);if(t.status==='open'){a.append(button('Visa ansökningar',async()=>{const d=await req('/wt-marketplace/market',{method:'POST',body:{action:'applicants',task_id:t.id},bearer:token});const box=el('div','');box.append(el('p',d.applicants.length+' testansökningar'));for(const [i,p] of d.applicants.entries())box.append(button('Tilldela testansökan '+(i+1),()=>action({action:'assign',task_id:t.id,application_id:p.id})));a.append(box)}),button('Avbryt',()=>action({action:'cancel',task_id:t.id})))}if(t.status==='assigned')a.append(button('Markera slutfört',()=>action({action:'complete',task_id:t.id})));if(['assigned','completed'].includes(t.status)){const box=el('div','');a.append(button('Visa testbetalning',()=>paymentPanel(t,box)),box)}return a});display('applications',d.applications,t=>{const a=card(t);a.append(el('p',t.selected?'Vald till uppdraget':t.status==='open'?'Inväntar besked':'Ej tilldelad'));return a})}
 by('taskform').addEventListener('submit',e=>{e.preventDefault();perform(async()=>{await action({action:'publish',title:by('title').value,description:by('description').value,category:by('category').value,city:by('city').value,amount:Number(by('amount').value)});by('taskform').reset()})});
 by('refresh').addEventListener('click',()=>perform(refresh));
 by('adminform').addEventListener('submit',e=>{e.preventDefault();perform(async()=>{const email=by('adminemail').value,password=by('adminpassword').value;by('adminpassword').value='';by('adminresult').replaceChildren();try{const data=await req('/auth/user/emailpass',{method:'POST',body:{email,password}});const report=await req('/wt-marketplace/admin',{bearer:data.token});const box=by('adminresult');box.replaceChildren(el('p','Totalt antal ansökningar: '+report.applications));for(const row of report.tasks)box.append(el('p',(labels[row.status]||row.status)+': '+row.count));status('Statistik hämtad')}catch(error){if(error.status===401||error.status===403)throw new Error('Administratörsbehörighet krävs.');throw error}},false)});
