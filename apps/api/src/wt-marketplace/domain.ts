@@ -1,7 +1,8 @@
 import { randomUUID } from "node:crypto"
 
 export class MarketError extends Error {
-  constructor(public status: number, message: string) { super(message) }
+  status: number
+  constructor(status: number, message: string) { super(message); this.status=status }
 }
 export const cities = ["Uppsala", "Stockholm", "Västerås"]
 export const categories = ["Transport", "Flytthjälp", "Montering", "Trädgård", "Städning", "Övrigt"]
@@ -46,11 +47,19 @@ export async function listMarket(db: Db, actor: string) {
 export async function marketAction(db: Db, actor: string, body: Record<string, unknown>) {
   if(body.action === "publish") {
     const data=taskFields(body)
-    const result=await db.raw("INSERT INTO wt_market_task (id,owner_id,title,description,category,city,amount) VALUES (?,?,?,?,?,?,?) RETURNING "+fields,[randomUUID(),actor,data.title,data.description,data.category,data.city,data.amount])
+    return db.transaction(async trx=>{
+    await trx.raw("SELECT pg_advisory_xact_lock(hashtext(?))",[actor])
+    const count=await trx.raw("SELECT count(*)::int AS count FROM wt_market_task WHERE owner_id=?",[actor])
+    if(count.rows[0].count>=20)throw new MarketError(429,"Testkontot har nått uppdragsgränsen")
+    const result=await trx.raw("INSERT INTO wt_market_task (id,owner_id,title,description,category,city,amount) VALUES (?,?,?,?,?,?,?) RETURNING "+fields,[randomUUID(),actor,data.title,data.description,data.category,data.city,data.amount])
     return {task:result.rows[0]}
+    })
   }
   const taskId=validId(body.task_id)
   if(body.action === "applicants") {
+    const owned=await db.raw("SELECT owner_id FROM wt_market_task WHERE id=?",[taskId])
+    if(!owned.rows.length)throw new MarketError(404,"Uppdraget hittades inte")
+    assertOwner(owned.rows[0] as {owner_id:string},actor)
     const rows=await db.raw("SELECT a.id,a.created_at FROM wt_market_application a JOIN wt_market_task t ON t.id=a.task_id WHERE t.id=? AND t.owner_id=? ORDER BY a.created_at LIMIT 100",[taskId,actor])
     return {applicants:rows.rows}
   }
