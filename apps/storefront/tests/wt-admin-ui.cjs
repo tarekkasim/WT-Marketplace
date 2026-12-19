@@ -3,6 +3,7 @@ const html=fs.readFileSync(path.join(__dirname,'../public/wt-admin-test.html'),'
 const script=html.match(/<script>([\s\S]*?)<\/script>/)[1];
 class E{constructor(){this.value='';this.textContent='';this.hidden=false;this.children=[];this.handlers={};this.style={}}append(...nodes){this.children.push(...nodes)}replaceChildren(...nodes){this.children=nodes}addEventListener(e,h){this.handlers[e]=h}}
 const els={},document={getElementById:id=>els[id]??=new E(),createElement:()=>new E()};
+for(const id of ['email','password','dashboard','metrics','distribution','message','updated','login','submit'])document.getElementById(id);
 let requests=[],failure=0;
 async function fetch(url,opts){requests.push({url,opts});if(failure)return {ok:false,status:failure};return {ok:true,json:async()=>url.includes('/auth/')?{token:'synthetic-admin-token'}:{tasks:[{status:'open',count:3},{status:'completed',count:1}],applications:2}}}
 const app=new Function('document','fetch','AbortSignal',script+';return {login,refresh,clear,run,counts};')(document,fetch,{timeout:()=>undefined});
