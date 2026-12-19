@@ -8,5 +8,6 @@ export async function GET(req:AuthenticatedMedusaRequest,res:MedusaResponse) {
   const db=req.scope.resolve<Db>(ContainerRegistrationKeys.PG_CONNECTION)
   const tasks=await db.raw("SELECT status,count(*)::int AS count FROM wt_market_task GROUP BY status ORDER BY status")
   const applications=await db.raw("SELECT count(*)::int AS count FROM wt_market_application")
-  return res.json({tasks:tasks.rows,applications:applications.rows[0].count})
+  const payments=await db.raw("SELECT status,count(*)::int AS count FROM wt_test_payment WHERE mode=\'simulation\' GROUP BY status ORDER BY status")
+  return res.json({tasks:tasks.rows,applications:applications.rows[0].count,payments:payments.rows})
 }
